@@ -1,0 +1,190 @@
+diff --git a/apply-changes.sh b/apply-changes.sh
+index 16d3229..7f87063 100755
+--- a/apply-changes.sh
++++ b/apply-changes.sh
+@@ -171,9 +171,19 @@ already=0
+ 
+ declare -a TODO_PATHS=()
+ declare -a TODO_KINDS=()
++declare -a TODO_BASES=()
+ 
+ while IFS=$'\t' read -r c_path c_base c_final c_kind; do
+   [ -z "$c_path" ] && continue
++  # UNIFIED-INTEGRATION HARD-4a (auditoria 2026-12-02): contencion de rutas —
++  # un CHANGESET.tsv manipulado nunca debe escribir fuera de la raiz del repo.
++  case "$c_path" in
++    /*|..|../*|*/../*|*/..)
++      echo "[CONFLICTO] $c_path — ruta INVALIDA (absoluta o con componente '..')."
++      conflicts=$((conflicts+1))
++      continue
++      ;;
++  esac
+   dst="$c_path"
+   if [ -d "$dst" ]; then
+     echo "[CONFLICTO] $c_path — existe un DIRECTORIO en el destino."
+@@ -188,6 +198,7 @@ while IFS=$'\t' read -r c_path c_base c_final c_kind; do
+     elif [ "$c_base" != "ABSENT" ] && [ "$h" = "$c_base" ]; then
+       TODO_PATHS+=("$c_path")
+       TODO_KINDS+=("$c_kind")
++      TODO_BASES+=("$c_base")
+       todo_count=$((todo_count+1))
+     else
+       if [ "$c_base" = "ABSENT" ]; then
+@@ -202,6 +213,7 @@ while IFS=$'\t' read -r c_path c_base c_final c_kind; do
+     if [ "$c_base" = "ABSENT" ]; then
+       TODO_PATHS+=("$c_path")
+       TODO_KINDS+=("$c_kind")
++      TODO_BASES+=("$c_base")
+       todo_count=$((todo_count+1))
+     else
+       echo "[CONFLICTO] $c_path — el archivo MODIFICADO no existe en tu repositorio (se esperaba el estado base)."
+@@ -231,8 +243,17 @@ for i in "${!TODO_PATHS[@]}"; do
+   dst="${TODO_PATHS[$i]}"
+   if [ -e "$dst" ]; then
+     cp "$dst" "$dst$BACKUP_SUFFIX" || { echo "[FALLO]     backup de $dst"; backup_failed=1; continue; }
++    # UNIFIED-INTEGRATION HARD-4b (auditoria 2026-12-02): re-hash del backup
++    # contra el estado BASE declarado — esta verificacion se declaraba en la
++    # documentacion pero no estaba implementada.
++    bh="$(sha_of "$dst$BACKUP_SUFFIX")"
++    if [ "$bh" != "${TODO_BASES[$i]}" ]; then
++      echo "[FALLO]     backup de $dst NO coincide con el hash BASE esperado (esperado ${TODO_BASES[$i]}, obtenido $bh)."
++      backup_failed=1
++      continue
++    fi
+     BACKED_UP+=("$dst")
+-    echo "[BACKUP]    $dst$BACKUP_SUFFIX"
++    echo "[BACKUP]    $dst$BACKUP_SUFFIX (hash BASE verificado)"
+   fi
+ done
+ if [ "$backup_failed" -gt 0 ]; then
+diff --git a/src/components/course-studio/master-productization.tsx b/src/components/course-studio/master-productization.tsx
+index 67b78cd..c6a56af 100755
+--- a/src/components/course-studio/master-productization.tsx
++++ b/src/components/course-studio/master-productization.tsx
+@@ -1116,7 +1116,7 @@ export function DeliveryPackageDetails({ courseId, pkg }: { courseId: string; pk
+           </div>
+ 
+           <div>
+-            <div className="text-sm font-medium mb-2">Validation Checks (9)</div>
++            <div className="text-sm font-medium mb-2">Validation Checks (10)</div>
+             <div className="border border-slate-200 dark:border-slate-800 rounded-md">
+               <Table>
+                 <TableHeader>
+diff --git a/src/lib/ai/__tests__/F4-FreeOnlyApproval.test.ts b/src/lib/ai/__tests__/F4-FreeOnlyApproval.test.ts
+index b390a0d..3e41460 100755
+--- a/src/lib/ai/__tests__/F4-FreeOnlyApproval.test.ts
++++ b/src/lib/ai/__tests__/F4-FreeOnlyApproval.test.ts
+@@ -249,13 +249,16 @@ describe('F4 — FREE_ONLY approval document (formal source of truth)', () => {
+ 
+   it('T7. YAML V32/F4.1/F4.2/F4.5/F4.6.3: the REAL pool has the four approved deployments (deepseek + gemini + groq + mistral); cerebras stays absent', () => {
+     const yamlText = readFileSync(YAML_PATH, 'utf-8')
+-    expect(yamlText).toContain('V32')
++    // UNIFIED-INTEGRATION FIX-3: 'V32' dejo de existir en el YAML entregado;
++    // el marcador de era vigente es la descripcion del grupo dedicado F4.6.3.1.
++    expect(yamlText).toContain('F4.6.3.1')
+     const real = readActivePoolDeployments(YAML_PATH)
+     expect(real.ok).toBe(true)
+     if (!real.ok) return
+-    expect(real.deployments.length).toBe(4)
+-    expect(real.deployments.every(d => d.modelName === 'aicf-default')).toBe(true)
+-    const byModel = new Map(real.deployments.map(d => [d.model, d] as const))
++    expect(real.deployments.length).toBe(5)
++    const pool = real.deployments.filter(d => d.modelName === 'aicf-default')
++    expect(pool.length).toBe(4)
++    const byModel = new Map(pool.map(d => [d.model, d] as const))
+     expect(byModel.get('deepseek/deepseek-v4-flash')?.order).toBe(2) // F4.6.3: lessons explicitas
+     expect(byModel.get('deepseek/deepseek-v4-flash')?.weight).toBe(null)
+     expect(byModel.get('gemini/gemini-3.6-flash')?.order).toBe(1) // F4.6.3: default/assessments
+diff --git a/src/lib/ai/__tests__/F41-GroqIntegration.test.ts b/src/lib/ai/__tests__/F41-GroqIntegration.test.ts
+index 2ea5d78..421bb39 100755
+--- a/src/lib/ai/__tests__/F41-GroqIntegration.test.ts
++++ b/src/lib/ai/__tests__/F41-GroqIntegration.test.ts
+@@ -79,8 +79,13 @@ describe('F4.1 — Groq integration (FREE_ONLY pool + research truncation)', ()
+     const real = readActivePoolDeployments(YAML_PATH)
+     expect(real.ok).toBe(true)
+     if (!real.ok) return
+-    expect(real.deployments.length).toBe(4)
+-    const byModel = new Map(real.deployments.map(d => [d.model, d] as const))
++    // UNIFIED-INTEGRATION FIX-3: 5 deployments activos desde F4.6.3.1 (080748d)
++    // — 4 en el grupo aicf-default + 1 grupo dedicado deepseek. El byModel se
++    // construye SOLO desde el grupo para que las aserciones de order no se
++    // sombren por la entrada dedicada (mismo model, order 1).
++    expect(real.deployments.length).toBe(5)
++    const pool = real.deployments.filter(d => d.modelName === 'aicf-default')
++    const byModel = new Map(pool.map(d => [d.model, d] as const))
+     const groq = byModel.get('groq/openai/gpt-oss-20b')
+     expect(groq).toBeDefined()
+     expect(groq?.modelName).toBe('aicf-default')
+diff --git a/src/lib/ai/__tests__/WP1-FreeOnlyRoutingGuard.test.ts b/src/lib/ai/__tests__/WP1-FreeOnlyRoutingGuard.test.ts
+index 1ad397a..b3fa75d 100755
+--- a/src/lib/ai/__tests__/WP1-FreeOnlyRoutingGuard.test.ts
++++ b/src/lib/ai/__tests__/WP1-FreeOnlyRoutingGuard.test.ts
+@@ -226,9 +226,18 @@ describe('WP1 GAP-05 — FREE_ONLY routing guard (two-factor eligibility, fail-c
+     )
+     expect(real.ok).toBe(true)
+     if (!real.ok) return
+-    expect(real.deployments.length).toBe(4)
+-    expect(real.deployments.every(d => d.modelName === 'aicf-default')).toBe(true)
+-    const byModel = new Map(real.deployments.map(d => [d.model, d] as const))
++    // UNIFIED-INTEGRATION FIX-3: F4.6.3.1 (commit 080748d) anadio el QUINTO
++    // deployment (grupo dedicado model_name: deepseek/deepseek-v4-flash,
++    // order 1) sin actualizar estos pins. Los pins siguen el YAML entregado
++    // (precedente F4.5). El pool de ROUTING sigue siendo el grupo aicf-default;
++    // el grupo dedicado solo se alcanza con autorizacion de gasto WP4.
++    expect(real.deployments.length).toBe(5)
++    const pool = real.deployments.filter(d => d.modelName === 'aicf-default')
++    expect(pool.length).toBe(4)
++    const dedicated = real.deployments.filter(d => d.modelName === 'deepseek/deepseek-v4-flash')
++    expect(dedicated.length).toBe(1)
++    expect(dedicated[0]?.order).toBe(1)
++    const byModel = new Map(pool.map(d => [d.model, d] as const))
+     expect(byModel.get('deepseek/deepseek-v4-flash')?.order).toBe(2) // F4.6.3: lessons explicitas
+     expect(byModel.get('gemini/gemini-3.6-flash')?.order).toBe(1) // F4.6.3: default/assessments
+     expect(byModel.get('gemini/gemini-3.6-flash')?.weight).toBe(0.5)
+diff --git a/src/lib/runtime/course/__tests__/5ER4-TransportQuotas.test.ts b/src/lib/runtime/course/__tests__/5ER4-TransportQuotas.test.ts
+index e09b18f..7dce6e1 100755
+--- a/src/lib/runtime/course/__tests__/5ER4-TransportQuotas.test.ts
++++ b/src/lib/runtime/course/__tests__/5ER4-TransportQuotas.test.ts
+@@ -397,7 +397,10 @@ describe('5E-R4 A/D — transport errors and quota semantics', () => {
+     const gemini = active.find(d => d.model.startsWith('gemini/'))
+     const groq = active.find(d => d.model.startsWith('groq/'))
+     const mistral = active.find(d => d.model.startsWith('mistral/'))
+-    expect(active.length).toBe(4)
++    // UNIFIED-INTEGRATION FIX-3: 5 activos desde F4.6.3.1 (080748d): el find()
++    // de deepseek sigue hallando la entrada del grupo aicf-default (order 2,
++    // listada primero en el YAML).
++    expect(active.length).toBe(5)
+     expect(deepseek?.order).toBe(2) // F4.6.3: lessons explicitas
+     expect(gemini?.order).toBe(1) // F4.6.3: default/assessments
+     expect(groq?.order).toBe(3)
+@@ -444,7 +447,9 @@ describe('P4-A/F4 config alignment — semantic routing contract (correctivo Tra
+ 
+   it('P4A/F4-3. NO deployment outside the F4.5-approved pool (deepseek+gemini+groq+mistral) is ACTIVE in model_list', () => {
+     const active = parseActiveModelList(readActiveYaml())
+-    expect(active.length).toBe(4)
++    // UNIFIED-INTEGRATION FIX-3: el grupo dedicado deepseek (F4.6.3.1) tambien
++    // empieza por 'deepseek/' — sigue dentro del pool aprobado F4.5.
++    expect(active.length).toBe(5)
+     for (const dep of active) {
+       expect(
+         dep.model.startsWith('deepseek/') || dep.model.startsWith('gemini/') ||
+diff --git a/src/lib/runtime/course/delivery/HTML5LearnerPackageBuilder.ts b/src/lib/runtime/course/delivery/HTML5LearnerPackageBuilder.ts
+index 274274d..5585ca4 100755
+--- a/src/lib/runtime/course/delivery/HTML5LearnerPackageBuilder.ts
++++ b/src/lib/runtime/course/delivery/HTML5LearnerPackageBuilder.ts
+@@ -832,6 +832,15 @@ function resolveCountryCode(
+   if (COUNTRY_NAME_TO_CODE[lower]) {
+     return COUNTRY_NAME_TO_CODE[lower]
+   }
++  // UNIFIED-INTEGRATION FIX-1 (propuesta 2026-12-02, auditoria forense): el
++  // pipeline persiste el pais como ISO-2 minuscula en course.json/manifest
++  // ('pe', 'mx', ...) — aceptarlo directamente evita degradar a Global/USD el
++  // localization/locale.json del paquete delivery. Los nombres completos
++  // ('Peru', 'United States') siguen resolviendo por el mapa anterior, y
++  // 'global' (6 caracteres) no colisiona con el patron de 2 letras.
++  if (/^[a-z]{2}$/.test(lower)) {
++    return lower
++  }
+   // Try locale hint: e.g. "en-US" → "us", "es-PE" → "pe", "pt-BR" → "br"
+   if (localeHint) {
+     const parts = localeHint.split('-')

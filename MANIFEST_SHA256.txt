@@ -1,0 +1,35 @@
+# MANIFEST_SHA256.txt — Auditoría forense integral AICF V5.2 (2026-12-02)
+# Hashes SHA-256 de los 12 documentos + patch de propuesta (NO aplicado).
+# Generado con: sha256sum (GNU coreutils). Verificar con: sha256sum -c MANIFEST_SHA256.txt
+
+45972d9883aefa3d58f94228ffb9d917e001af53793e98aa0749d1311768abbd  01_BASELINE_HISTORICO.md
+bd26ce999839c2318e95d2aa0fe0ddf8cd4b933a37a522e6d2ef8d8d5baac55a  02_DEEPSEEK_Y_PRUEBAS_GENERACION.md
+1e32551e18697542d87006bd625f0af829bd8205e5435e55787b6675bf31e6d0  03_PIPELINE_GENERACION_COMPLETO.md
+c4fabcf90ed2def0d014effe7198c4730ee26014538b9e94a8623a2e31ac01e0  04_CURRICULUM_RUBRICAS_EVALUACIONES.md
+4255d2337f78fd713a73170399b026f614bde7f08b2efbda783c97dd47d936b3  05_ADN_HTML_IMAGENES_VIEWER.md
+624421e4826137dc42caa5dabbbdf83288ce1a2e21f769604e420426ff10d7ef  06_IDIOMAS_PAISES_LOCALIZACION.md
+f776ae5995865743100deb8ca00d31b2172956ab6a7376830a820eaa945f5ad8  07_COMPONENTES_HUERFANOS_Y_CABLEADO.md
+415411a914c9d46673b795c15a8f8bee738cd399a85ef4ff1e318d6702fde87f  08_WP3_WP7_F2C_INTEGRACION_ACTUAL.md
+398c2882441bf788ef305cd8ad566691c6fcdbdb1c19779830a8bf0a4fcce59f  09_COMPARATIVA_ANTES_VS_AHORA.md
+ab0dc7621755bc83b11a0cc131322159c9ad4cf9a6976239bfc5abcde1342c3d  10_RIESGOS_BLOQUEOS_Y_DEPENDENCIAS.md
+d4a4988441b8e2e24c000a4db47bb56394680772d9fb0a2f6309cd24e391601a  11_PLAN_INTEGRACION_UNIFICADA.md
+4f376b3ec706ceca401fc535a6d5aac45a9a46985fd7d671ca315588cef6a07c  12_VALIDACION_Y_CRITERIOS_ACEPTACION.md
+ded502eed91e004edcd3150a9c2956063bd4d4fb8366c14054a456c54d9a62cd  UNIFIED-INTEGRATION.patch
+
+# --- Hashes de prevalidación del UNIFIED-INTEGRATION.patch (doc 11 §16, doc 12 G1) ---
+# ESTADO BASE (actual del repo, verificado por esta auditoría):
+BASE 59ee8fcffd231255e1c4cd8078cb599633950ab7eb0e2ebe839381f672eaee29  src/lib/runtime/course/delivery/HTML5LearnerPackageBuilder.ts
+BASE af7948218a6c7349162ae4b3bcbc7c77c90cb1be5c6c3fbe8c71b9b10dd7bb08  src/components/course-studio/master-productization.tsx
+BASE 317afa08e78c12a2982340aa51d1f1a2610318c53941ed72a560840cb727ce3b  src/lib/ai/__tests__/WP1-FreeOnlyRoutingGuard.test.ts
+BASE 71f9d82320232ccde29edec73ffe0a9e34a23fbdc936700defdea2aee7e53868  src/lib/ai/__tests__/F4-FreeOnlyApproval.test.ts
+BASE 2f9d6652d77b9aa9be70986a0aafc39c380677206f0ed122475b8690ca7993dc  src/lib/ai/__tests__/F41-GroqIntegration.test.ts
+BASE 63783b86c25128273551d4b509ccb71953a2f3187d41cba62cd665dae3d6f91e  src/lib/runtime/course/__tests__/5ER4-TransportQuotas.test.ts
+BASE 10c7aa40257c647870c59c4459351203e457357338e8157a76a9914f696e4ba6  apply-changes.sh
+# ESTADO FINAL PROPUESTO (tras aplicar el patch):
+FINAL 85e4ccdfd3511cde4c9f5a7784a4f5c987a19fd04fb4d7dc78f4574f4b6dbbef  src/lib/runtime/course/delivery/HTML5LearnerPackageBuilder.ts
+FINAL 1cc1a2f41ea720426c6f7a2ec8ec689eff6094f9d4f26ecfb66b926f107df52f  src/components/course-studio/master-productization.tsx
+FINAL 2e3da2da328b34afbb955e929c482a22035155ad7941bbabcd87aae9c358e562  src/lib/ai/__tests__/WP1-FreeOnlyRoutingGuard.test.ts
+FINAL 6c1a28c548760ff42e46030bb4a96e1a74b61aa38e75f907bd4d04ccdaa21c75  src/lib/ai/__tests__/F4-FreeOnlyApproval.test.ts
+FINAL 47a0b7fe3439555c7ae482b7b4b6dc1d5e99aec229eb59b549702b0eb976fc33  src/lib/ai/__tests__/F41-GroqIntegration.test.ts
+FINAL b7e54768e314a460dc53b392a9b9b8779226444a54f6f787bc310f860b2b29a8  src/lib/runtime/course/__tests__/5ER4-TransportQuotas.test.ts
+FINAL 68beb037c1500398cdb50e7a1f1f2373fba0cd65aae98dbcb7f4c4ff860fbb14  apply-changes.sh
